@@ -1,0 +1,32 @@
+services:
+  app:
+    image: ${WEBHOOK_APP_IMAGE:-ghcr.io/Coop25/webhook-receiver:latest}
+    pull_policy: always
+    container_name: webhook-app
+    restart: unless-stopped
+    environment:
+      RECEIVER_PORT: 7000
+      UI_PORT: 7001
+      UI_BASE_URL: ${UI_BASE_URL}
+      PUBLIC_WEBHOOK_URL: ${PUBLIC_WEBHOOK_URL}
+      SESSION_SECRET: ${SESSION_SECRET}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
+      DISCORD_REDIRECT_URL: ${DISCORD_REDIRECT_URL}
+      DISCORD_ALLOWED_USER_IDS: ${DISCORD_ALLOWED_USER_IDS}
+      DISCORD_ALLOWED_GUILD_IDS: ${DISCORD_ALLOWED_GUILD_IDS}
+    ports:
+      - "7000:7000"
+      - "7001:7001"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: webhook-cloudflared
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    profiles:
+      - cloudflared
